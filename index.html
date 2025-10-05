@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cloth Shop Management</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background-color: #f7f7f7;
+    }
+    h1 {
+      color: #333;
+    }
+    input, button, select {
+      padding: 8px;
+      margin: 5px 0;
+    }
+    .section {
+      background: white;
+      padding: 15px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.1);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🧵 Cloth Shop Management</h1>
+
+  <div class="section">
+    <h2>Add Item</h2>
+    <input id="name" placeholder="Cloth Name" />
+    <input id="price" type="number" placeholder="Price (₹)" />
+    <input id="quantity" type="number" placeholder="Quantity" />
+    <button onclick="addItem()">Add</button>
+  </div>
+
+  <div class="section">
+    <h2>Inventory</h2>
+    <div id="inventoryList"></div>
+  </div>
+
+  <div class="section">
+    <h2>Sell Item</h2>
+    <select id="sellItem"></select>
+    <input id="sellQty" type="number" placeholder="Quantity to Sell" />
+    <button onclick="sellItem()">Sell</button>
+  </div>
+
+  <div class="section">
+    <h2>Sales</h2>
+    <div id="salesList"></div>
+  </div>
+
+  <script>
+    let inventory = JSON.parse(localStorage.getItem("inventory") || "[]");
+    let sales = JSON.parse(localStorage.getItem("sales") || "[]");
+
+    function saveData() {
+      localStorage.setItem("inventory", JSON.stringify(inventory));
+      localStorage.setItem("sales", JSON.stringify(sales));
+    }
+
+    function addItem() {
+      const name = document.getElementById("name").value;
+      const price = parseFloat(document.getElementById("price").value);
+      const quantity = parseInt(document.getElementById("quantity").value);
+      if (!name || isNaN(price) || isNaN(quantity)) {
+        alert("❌ Please fill all fields correctly.");
+        return;
+      }
+
+      const item = {
+        id: Date.now(),
+        name,
+        price,
+        quantity
+      };
+      inventory.push(item);
+      saveData();
+      renderInventory();
+      renderSellOptions();
+      document.getElementById("name").value = "";
+      document.getElementById("price").value = "";
+      document.getElementById("quantity").value = "";
+    }
+
+    function renderInventory() {
+      let html = "<table><tr><th>Name</th><th>Price (₹)</th><th>Quantity</th></tr>";
+      inventory.forEach(item => {
+        html += <tr><td>${item.name}</td><td>${item.price}</td><td>${item.quantity}</td></tr>;
+      });
+      html += "</table>";
+      document.getElementById("inventoryList").innerHTML = html;
+    }
+
+    function renderSellOptions() {
+      const select = document.getElementById("sellItem");
+      select.innerHTML = "";
+      inventory.forEach(item => {
+        const option = document.createElement("option");
+        option.value = item.id;
+        option.text = ${item.name} - ₹${item.price} (${item.quantity} left);
+        select.appendChild(option);
+      });
+    }
+
+    function sellItem() {
+      const itemId = parseInt(document.getElementById("sellItem").value);
+      const quantity = parseInt(document.getElementById("sellQty").value);
+      const item = inventory.find(i => i.id === itemId);
+      if (!item || quantity <= 0 || quantity > item.quantity) {
+        alert("❌ Invalid quantity or item.");
+        return;
+      }
+
+      item.quantity -= quantity;
+      const total = quantity * item.price;
+      const sale = {
+        name: item.name,
+        quantity,
+        total,
+        date: new Date().toLocaleString()
+      };
+      sales.push(sale);
+      saveData();
+      renderInventory();
+      renderSales();
+      renderSellOptions();
+      document.getElementById("sellQty").value = "";
+    }
+
+    function renderSales() {
+      let html = "<table><tr><th>Date</th><th>Item</th><th>Qty</th><th>Total (₹)</th></tr>";
+      let totalRevenue = 0;
+      sales.forEach(s => {
+        html += <tr><td>${s.date}</td><td>${s.name}</td><td>${s.quantity}</td><td>₹${s.total}</td></tr>;
+        totalRevenue += s.total;
+      });
+      html += <tr><td colspan="3"><strong>Total Revenue</strong></td><td><strong>₹${totalRevenue}</strong></td></tr>;
+      html += "</table>";
+      document.getElementById("salesList").innerHTML = html;
+    }
+
+    // Load everything on page load
+    renderInventory();
+    renderSellOptions();
+    renderSales();
+  </script>
+
+</body>
+</html>
